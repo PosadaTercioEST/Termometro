@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Termómetro de Aprobación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:   #E24B4A;
+    --amber: #EF9F27;
+    --green: #639922;
+    --bg:    #0f1117;
+    --surface: #1a1d27;
+    --border: rgba(255,255,255,0.08);
+    --text:  #f0f0f0;
+    --muted: #6b7280;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 3rem 2.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    min-width: 280px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent, #EF9F27), transparent);
+    transition: background 0.8s;
+  }
+
+  .header {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .titulo {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .subtitulo {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    opacity: 0.6;
+  }
+
+  .thermo-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  .thermo-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .tube {
+    position: relative;
+    width: 32px;
+    height: 260px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .tube-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    border-radius: 16px;
+    transition: height 1.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 1.2s ease;
+  }
+
+  .bulb-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -8px;
+  }
+
+  .bulb {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    transition: background-color 1.2s ease;
+  }
+
+  .scale {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 308px;
+    padding-bottom: 22px;
+  }
+
+  .scale-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+
+  .scale-item .num {
+    color: var(--muted);
+    min-width: 14px;
+    text-align: right;
+  }
+
+  .scale-item .tick {
+    width: 6px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .scale-item.major .num { color: var(--text); }
+  .scale-item.major .tick { width: 10px; background: rgba(255,255,255,0.2); }
+
+  .scale-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 308px;
+    padding-bottom: 22px;
+  }
+
+  .scale-label {
+    font-size: 10px;
+    color: transparent;
+    font-family: 'DM Mono', monospace;
+    transition: color 0.5s;
+    white-space: nowrap;
+  }
+
+  .score-section {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .score-num {
+    font-size: 3.5rem;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    line-height: 1;
+    transition: color 1.2s ease;
+  }
+
+  .score-slash {
+    font-size: 1.2rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 999px;
+    border: 1px solid;
+    transition: all 1.2s ease;
+  }
+
+  .meta-hint {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    opacity: 0.5;
+    text-align: center;
+  }
+
+  .edit-hint {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    opacity: 0.3;
+    text-align: center;
+    margin-top: -1rem;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card { animation: fadeUp 0.6s ease both; }
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="header">
+    <div class="titulo" id="titulo">Aprobación ciudadana</div>
+    <div class="subtitulo" id="subtitulo">Medición — mayo 2026</div>
+  </div>
+
+  <div class="thermo-wrap">
+
+    <div class="scale-labels" id="scale-labels">
+      <div class="scale-label" id="lbl-10">Excelente</div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" id="lbl-5">Regular</div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" style="color:transparent"> </div>
+      <div class="scale-label" id="lbl-0">Malo</div>
+    </div>
+
+    <div class="scale">
+      <div class="scale-item major"><span class="num">10</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">9</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">8</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">7</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">6</span><span class="tick"></span></div>
+      <div class="scale-item major"><span class="num">5</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">4</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">3</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">2</span><span class="tick"></span></div>
+      <div class="scale-item"><span class="num">1</span><span class="tick"></span></div>
+      <div class="scale-item major"><span class="num">0</span><span class="tick"></span></div>
+    </div>
+
+    <div class="thermo-col">
+      <div class="tube">
+        <div class="tube-fill" id="fill"></div>
+      </div>
+      <div class="bulb-wrap">
+        <div class="bulb" id="bulb"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="score-section">
+    <div>
+      <span class="score-num" id="score">0.0</span>
+      <span class="score-slash">/ 10</span>
+    </div>
+    <div class="badge" id="badge">Cargando</div>
+  </div>
+
+  <div class="meta-hint" id="meta-hint"></div>
+  <div class="edit-hint">?valor=X&amp;titulo=Y&amp;subtitulo=Z</div>
+</div>
+
+<script>
+  /* ── Leer parámetros de la URL ──────────────────────────── */
+  const params  = new URLSearchParams(window.location.search);
+  const valor   = Math.max(0, Math.min(10, parseFloat(params.get('valor') ?? '5')));
+  const titulo  = params.get('titulo')    || 'Aprobación ciudadana';
+  const sub     = params.get('subtitulo') || 'Medición — mayo 2026';
+  const meta    = params.get('meta')      ? parseFloat(params.get('meta')) : null;
+
+  /* ── Aplicar textos ─────────────────────────────────────── */
+  document.getElementById('titulo').textContent    = decodeURIComponent(titulo);
+  document.getElementById('subtitulo').textContent = decodeURIComponent(sub);
+
+  if (meta !== null) {
+    document.getElementById('meta-hint').textContent =
+      'Meta: ' + meta.toFixed(1) + ' · Diferencia: ' + (valor - meta).toFixed(1);
+  }
+
+  /* ── Interpolación de color ─────────────────────────────── */
+  function lerp(a, b, t) {
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t)
+    ];
+  }
+
+  const RED   = [226, 75,  74];
+  const AMBER = [239, 159, 39];
+  const GREEN = [ 99, 153, 34];
+
+  function getColor(v) {
+    const c = v <= 5
+      ? lerp(RED, AMBER, v / 5)
+      : lerp(AMBER, GREEN, (v - 5) / 5);
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  function getHex(v) {
+    const c = v <= 5
+      ? lerp(RED, AMBER, v / 5)
+      : lerp(AMBER, GREEN, (v - 5) / 5);
+    return '#' + c.map(x => x.toString(16).padStart(2,'0')).join('');
+  }
+
+  function getLabel(v) {
+    if (v < 2)   return 'Muy malo';
+    if (v < 4)   return 'Malo';
+    if (v < 6)   return 'Regular';
+    if (v < 8)   return 'Bueno';
+    if (v < 9.5) return 'Muy bueno';
+    return 'Excelente';
+  }
+
+  /* ── Aplicar valor con animación ────────────────────────── */
+  function applyValue(v) {
+    const color  = getColor(v);
+    const hex    = getHex(v);
+    const pct    = (v / 10) * 100;
+    const label  = getLabel(v);
+
+    document.getElementById('fill').style.height     = pct + '%';
+    document.getElementById('fill').style.backgroundColor = color;
+    document.getElementById('bulb').style.backgroundColor = color;
+    document.getElementById('score').style.color     = color;
+    document.getElementById('score').textContent     = v.toFixed(1);
+
+    const badge = document.getElementById('badge');
+    badge.textContent       = label;
+    badge.style.color       = color;
+    badge.style.borderColor = color;
+    badge.style.background  = hex + '18';
+
+    document.documentElement.style.setProperty('--accent', hex);
+
+    /* Iluminar etiqueta de zona activa */
+    document.getElementById('lbl-0').style.color  = v < 4   ? color : 'transparent';
+    document.getElementById('lbl-5').style.color  = v >= 4 && v < 8 ? color : 'transparent';
+    document.getElementById('lbl-10').style.color = v >= 8  ? color : 'transparent';
+  }
+
+  /* Pequeño delay para que la animación CSS sea visible */
+  setTimeout(() => applyValue(valor), 120);
+</script>
+</body>
+</html>
